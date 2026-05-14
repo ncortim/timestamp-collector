@@ -10,7 +10,6 @@ router = APIRouter(
     tags=["Timestamps"]
 )
 
-# @app.get("/timestamps/{timestamp_id}")
 @router.get(
     "/",
     summary="Get latest timestamps",
@@ -28,6 +27,7 @@ async def timestamps(
     - **number**: number of timestamps to return (must be positive)
     """
     # return {"timestamp_id": timestamp_id}
+    # return fake_items_db[skip:skip+limit]
     return fake_items_db[0:number]
 
 app.include_router(router)
