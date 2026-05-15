@@ -1,0 +1,2 @@
+[console_scripts]
+timestamps-job = timestamps_job.main:job

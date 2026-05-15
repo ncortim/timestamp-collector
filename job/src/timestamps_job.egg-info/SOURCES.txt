@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+src/timestamps_job/__init__.py
+src/timestamps_job/main.py
+src/timestamps_job.egg-info/PKG-INFO
+src/timestamps_job.egg-info/SOURCES.txt
+src/timestamps_job.egg-info/dependency_links.txt
+src/timestamps_job.egg-info/entry_points.txt
+src/timestamps_job.egg-info/requires.txt
+src/timestamps_job.egg-info/top_level.txt

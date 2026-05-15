@@ -1,0 +1,19 @@
+[project]
+name = "timestamps-job"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ncortim", email = "ncortim@proton.me" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "python-dotenv>=1.2.2",
+]
+
+[project.scripts]
+timestamps-job = "timestamps_job.main:job"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
