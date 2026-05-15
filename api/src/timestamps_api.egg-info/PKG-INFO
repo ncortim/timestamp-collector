@@ -6,4 +6,5 @@ Author-email: ncortim <ncortim@proton.me>
 Requires-Python: >=3.14
 Description-Content-Type: text/markdown
 Requires-Dist: fastapi[standard]>=0.136.1
+Requires-Dist: pydantic-settings>=2.14.1
 Requires-Dist: sqlmodel>=0.0.38
