@@ -13,6 +13,9 @@ dependencies = [
     "sqlmodel>=0.0.38",
 ]
 
+[project.scripts]
+timestamps-api = "timestamps_api.main:app"
+
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"

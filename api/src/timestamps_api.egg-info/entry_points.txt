@@ -1,0 +1,2 @@
+[console_scripts]
+timestamps-api = timestamps_api.main:app
