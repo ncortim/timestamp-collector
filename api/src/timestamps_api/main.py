@@ -44,9 +44,9 @@ async def timestamps(
 
     - **number**: number of timestamps to return (must be positive)
     """
-    timestamps = session.exec(select(Timestamp).order_by(Timestamp.id.desc()).limit(number))
-    print(type(timestamps))
-    print(timestamps)
+    timestamps = session.exec(
+        select(Timestamp).order_by(Timestamp.id.desc()).limit(number)
+    )
     return timestamps
 
 
