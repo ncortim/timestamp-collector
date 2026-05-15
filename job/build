@@ -56,7 +56,7 @@ then
     # build docker image
     docker image build --no-cache -t timestamps-job:${IMAGE_TAG} --build-arg WHL_FILENAME=${WHL_FILE} .
     echo -e "\n##############################################################"
-    echo "docker image(testing) was built successfully"
+    echo "docker image was built successfully"
     echo -e "##############################################################\n"
 
     cd ..
