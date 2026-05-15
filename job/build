@@ -5,8 +5,8 @@
 #author          :ncortim
 #date            :2026-05-15
 #version         :0.1
-#usage           :bash build.sh
-#                :./build.sh
+#usage           :bash build
+#                :./build
 #dependecies     : 
 #==============================================================================
 
@@ -46,11 +46,7 @@ WHL_FILE=$(find ./dist -maxdepth 1 -type f -iname "*.whl")
 
 if [[ -n "${WHL_FILE}" ]]
 then
-    # WHL_FILENAME=$(basename ${WHL_FILE})
-    
     rsync -a ./dist dockersetup/
-    # rsync -a ./src/main.py dockersetup/
-    # rsync -a .env dockersetup/
     cd ./dockersetup
 
     # build docker image
@@ -68,5 +64,4 @@ fi
 
 
 # clean up local directory
-# cleanup_and_exit
 cleanup

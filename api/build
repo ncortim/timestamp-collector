@@ -1,14 +1,12 @@
 #!/bin/bash
 #title           :build.sh
-#description     :This script fulfills 2 functions:
-#                :1. build docker image locally and sets a new tag for "testing"
-#                :image
-#                :2. create docker image locally
+#description     :This script fulfills 1 function:
+#                :1. build docker image locally 
 #author          :ncortim
 #date            :2026-05-15
 #version         :0.1
-#usage           :bash build.sh
-#                :./build.sh
+#usage           :bash build
+#                :./build
 #dependecies     : 
 #==============================================================================
 
@@ -48,17 +46,13 @@ WHL_FILE=$(find ./dist -maxdepth 1 -type f -iname "*.whl")
 
 if [[ -n "${WHL_FILE}" ]]
 then
-    # WHL_FILENAME=$(basename ${WHL_FILE})
-    
     rsync -a ./dist dockersetup/
-    # rsync -a ./src/main.py dockersetup/
-    # rsync -a .env dockersetup/
     cd ./dockersetup
 
     # build docker image
     docker image build --no-cache -t timestamps-api:${IMAGE_TAG} --build-arg WHL_FILENAME=${WHL_FILE} .
     echo -e "\n##############################################################"
-    echo "docker image(testing) was built successfully"
+    echo "docker image was built successfully"
     echo -e "##############################################################\n"
 
     cd ..
@@ -70,5 +64,4 @@ fi
 
 
 # clean up local directory
-# cleanup_and_exit
 cleanup
