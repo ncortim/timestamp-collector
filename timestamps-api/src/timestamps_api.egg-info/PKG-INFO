@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: timestamps-api
+Version: 0.1.0
+Summary: Add your description here
+Author-email: ncortim <ncortim@proton.me>
+Requires-Python: >=3.14
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi[standard]>=0.136.1
+Requires-Dist: sqlmodel>=0.0.38
