@@ -2,8 +2,8 @@ from fastapi import FastAPI, APIRouter, Query, Depends
 
 from typing import Annotated
 from sqlmodel import Session, SQLModel, select
-from .db.database import engine
-from .models.timestamp import Timestamp
+from timestamps_api.db.database import engine
+from timestamps_api.models.timestamp import Timestamp
 
 app = FastAPI()
 
