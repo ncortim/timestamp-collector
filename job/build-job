@@ -1,0 +1,58 @@
+#!/bin/bash
+#title           :build.sh
+#description     :This script fulfills 1 function:
+#                :1. build docker image locally 
+#author          :ncortim
+#date            :2026-05-15
+#version         :0.1
+#usage           :bash build-job
+#                :./build-job
+#dependecies     : 
+#==============================================================================
+
+# exit on error
+set -e
+
+function cleanup
+{
+    rm -rf {./dockersetup/main.py,./dockersetup/dist}
+}
+
+cleanup
+
+WHL_FILE=$(find ./dist -maxdepth 1 -type f -iname "*.whl")
+
+FILENAME=$(basename "${WHL_FILE}")
+
+if [[ "${FILENAME}" =~ ^(.+)-([0-9][^-]*)-[^-]+-[^-]+-[^-]+\.whl$ ]]; then
+    PACKAGE_NAME="${BASH_REMATCH[1]}"
+    VERSION="${BASH_REMATCH[2]}"
+
+    echo "Package: ${PACKAGE_NAME}"
+    echo "Version: ${VERSION}"
+else
+    echo "Invalid wheel filename format"
+    exit 1
+fi
+
+if [[ -n "${WHL_FILE}" ]]
+then
+    rsync -a ./dist dockersetup/
+    cd ./dockersetup
+
+    # build docker image
+    docker image build --no-cache -t timestamps-api:${VERSION} --build-arg WHL_FILENAME=${WHL_FILE} .
+    echo "##############################################################"
+    echo "docker image was built successfully"
+    echo "##############################################################"
+
+    cd ..
+else
+    echo "##############################################################"
+    echo "no wheel file found"
+    echo "##############################################################"
+fi
+
+
+# clean up local directory
+cleanup
