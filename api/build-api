@@ -42,9 +42,6 @@ then
 
     # build docker image
     docker image build --no-cache -t timestamps-api:${VERSION} --build-arg WHL_FILENAME=${WHL_FILE} .
-    echo "##############################################################"
-    echo "docker image was built successfully"
-    echo "##############################################################"
 
     cd ..
 else
