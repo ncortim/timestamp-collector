@@ -1,59 +1,144 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# =============================================================================
+# setup-minikube.sh — Local Kubernetes dev environment setup for timestamps
+# =============================================================================
+set -euo pipefail
+IFS=$'\n\t'
 
-#check minikube version
-# it should be v1.38.1 or above
-minikube version --short
-# v1.38.1
+# -----------------------------------------------------------------------------
+# Configuration — override via environment variables if needed
+# -----------------------------------------------------------------------------
+REQUIRED_MINIKUBE_VERSION="1.38.1"
+REQUIRED_KUBECTL_CLIENT_VERSION="1.36.1"
+MINIKUBE_CPUS="${MINIKUBE_CPUS:-2}"
+MINIKUBE_MEMORY="${MINIKUBE_MEMORY:-2GB}"
+MOUNT_SRC="${MOUNT_SRC:-./database/}"
+MOUNT_DST="${MOUNT_DST:-/minikube-host/database/}"
+API_IMAGE="timestamps-api:0.1.0"
+JOB_IMAGE="timestamps-job:0.1.0"
+HOSTS_ENTRY="timestamps.local"
 
-#check wheter minikube is running
-#if yes then stop it, purge and start again with the following commands
-minikube stop
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
+log()     { echo -e "\033[1;34m[INFO]\033[0m  $*"; }
+success() { echo -e "\033[1;32m[OK]\033[0m    $*"; }
+warn()    { echo -e "\033[1;33m[WARN]\033[0m  $*"; }
+die()     { echo -e "\033[1;31m[ERROR]\033[0m $*" >&2; exit 1; }
+
+require_cmd() {
+  command -v "$1" &>/dev/null || die "Required command not found: $1"
+}
+
+version_gte() {
+  # Returns 0 (true) if $1 >= $2, using sort -V
+  [ "$(printf '%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]
+}
+
+# -----------------------------------------------------------------------------
+# Pre-flight checks
+# -----------------------------------------------------------------------------
+log "Running pre-flight checks..."
+
+require_cmd minikube
+require_cmd kubectl
+
+actual_version=$(minikube version --short 2>/dev/null | sed 's/^v//')
+log "Detected minikube version: v${actual_version}"
+
+version_gte "$actual_version" "$REQUIRED_MINIKUBE_VERSION" \
+  || die "minikube v${REQUIRED_MINIKUBE_VERSION}+ required, found v${actual_version}"
+
+success "minikube version check passed."
+
+kubectl_client_version=$(kubectl version --client --output=json 2>/dev/null \
+  | grep -o '"gitVersion": *"[^"]*"' | head -n1 | sed 's/.*"v\([^"]*\)".*/\1/')
+log "Detected kubectl client version: v${kubectl_client_version}"
+ 
+version_gte "$kubectl_client_version" "$REQUIRED_KUBECTL_CLIENT_VERSION" \
+  || die "kubectl client v${REQUIRED_KUBECTL_CLIENT_VERSION}+ required, found v${kubectl_client_version}"
+ 
+success "kubectl client version check passed."
+ 
+# Verify build scripts exist before doing any destructive work
+[[ -x "./api/build-api" ]] || die "Build script not found or not executable: ./api/build-api"
+[[ -x "./job/build-job" ]] || die "Build script not found or not executable: ./job/build-job"
+[[ -f "./k8s/resources.yaml" ]] || die "Kubernetes manifest not found: ./k8s/resources.yaml"
+
+# -----------------------------------------------------------------------------
+# Reset minikube
+# -----------------------------------------------------------------------------
+log "Stopping and purging existing minikube cluster..."
+
+if minikube status &>/dev/null; then
+  minikube stop || warn "minikube stop returned non-zero (cluster may already be stopped)."
+fi
+
 minikube delete --all --purge
+success "Cluster purged."
 
-minikube start --cpus 3 --memory 8GB --mount true --mount-string ./database/:/minikube-host/database/
+# -----------------------------------------------------------------------------
+# Start minikube
+# -----------------------------------------------------------------------------
+log "Starting minikube (CPUs: ${MINIKUBE_CPUS}, Memory: ${MINIKUBE_MEMORY})..."
 
+minikube start \
+  --cpus   "${MINIKUBE_CPUS}" \
+  --memory "${MINIKUBE_MEMORY}" \
+  --mount \
+  --mount-string "${MOUNT_SRC}:${MOUNT_DST}"
+
+success "Cluster started."
+
+# -----------------------------------------------------------------------------
+# Enable addons
+# -----------------------------------------------------------------------------
+log "Enabling ingress addon..."
 minikube addons enable ingress
+success "Ingress addon enabled."
 
-sudo sed -i '/timestamps.local/d' /etc/hosts
-echo "$(minikube ip) timestamps.local" | sudo tee -a /etc/hosts
+# -----------------------------------------------------------------------------
+# /etc/hosts entry
+# -----------------------------------------------------------------------------
+log "Updating /etc/hosts for ${HOSTS_ENTRY}..."
 
-cd ./api
+MINIKUBE_IP=$(minikube ip)
+sudo sed -i "/${HOSTS_ENTRY}/d" /etc/hosts
+echo "${MINIKUBE_IP} ${HOSTS_ENTRY}" | sudo tee -a /etc/hosts >/dev/null
 
-./build-api
+success "/etc/hosts updated: ${MINIKUBE_IP} ${HOSTS_ENTRY}"
 
-cd ../job
+# -----------------------------------------------------------------------------
+# Build images
+# -----------------------------------------------------------------------------
+log "Building API image..."
+(cd ./api && ./build-api)
+success "API image built."
 
-./build-job
+log "Building Job image..."
+(cd ./job && ./build-job)
+success "Job image built."
 
-minikube image load timestamps-api:0.1.0
+# -----------------------------------------------------------------------------
+# Load images into minikube
+# -----------------------------------------------------------------------------
+log "Loading images into minikube..."
+minikube image load "${API_IMAGE}"
+minikube image load "${JOB_IMAGE}"
+success "Images loaded."
 
-minikube image load timestamps-job:0.1.0
+# -----------------------------------------------------------------------------
+# Apply Kubernetes manifests
+# -----------------------------------------------------------------------------
+log "Applying Kubernetes resources..."
+kubectl apply -f ./k8s/resources.yaml
+success "Resources applied."
 
-cd ../k8s
-
-kubectl apply -f resources.yaml
-
-##option 1: create own self-signed certs
-## 1. Generate the certificate and key
-#openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-#  -keyout tls.key \
-#  -out tls.crt \
-#  -subj "/CN=timestamps.local/O=timestamps"
-#
-## 2. Create the Secret directly from the files
-#kubectl create secret tls tls-secret \
-#  --cert=tls.crt \
-#  --key=tls.key \
-#  --namespace=timestamps
-#
-## 3. Verify
-#kubectl get secret tls-secret -n timestamps
-
-
-##option 2: use proivided certs
-#kubectl create secret tls tls-secret \
-#  --cert=path/to/your.crt \
-#  --key=path/to/your.key \
-#  --namespace=timestamps
-
-
+# -----------------------------------------------------------------------------
+# Done
+# -----------------------------------------------------------------------------
+echo ""
+success "=========================================="
+success " Setup complete!"
+success " API: https://${HOSTS_ENTRY}"
+success "=========================================="

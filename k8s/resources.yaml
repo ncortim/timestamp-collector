@@ -160,6 +160,12 @@ spec:
       labels:
         app: timestamps-api
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: timestamps-api
           image: timestamps-api:0.1.0
@@ -189,6 +195,11 @@ spec:
             limits:
               cpu: 1000m
               memory: 500Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           livenessProbe:
             initialDelaySeconds: 10
             httpGet:
@@ -217,15 +228,24 @@ metadata:
   name: timestamp-writer
   namespace: timestamps
   labels:
-    suite: timstamp-collector
+    suite: timestamp-collector
 spec:
   schedule: "*/1 * * * *"
   successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
+      activeDeadlineSeconds: 55  # just under the 60s schedule
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 300
       template:
         spec:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
           restartPolicy: OnFailure
           containers:
             - name: timestamp-writer
@@ -244,13 +264,18 @@ spec:
               volumeMounts:
                 - mountPath: /home/app-user/timestamps-job/
                   name: sqlite-storage-writer
-              # resources:
-              #   requests:
-              #     cpu: 500m
-              #     memory: 250Mi
-              #   limits:
-              #     cpu: 1000m
-              #     memory: 500Mi
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
           volumes:
             - name: sqlite-storage-writer
               persistentVolumeClaim:
