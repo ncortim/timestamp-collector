@@ -1,0 +1,19 @@
+services:
+  api:
+    container_name: timestamps-api 
+    image: timestamps-api:${IMAGE_TAG}
+    restart: always
+    ports:
+      - ${API_PORT}:8000
+    volumes:
+      # - ./logs:/home/appuser/timestamps-api/logs
+      - ${VOL_PATH}:/home/app-user/timestamps-api/
+    environment:
+      - DB_NAME=${DB_NAME}  
+      - DB_PATH=${DB_PATH}
+    networks:
+      - backend
+
+
+networks: 
+    backend:
