@@ -33,5 +33,4 @@ RUN python -m pip install ${WHL_FILENAME}
 RUN rm -rf dist
 
 # Web Server Gateway Interface for production deployment
-# CMD ["uvicorn", "--bind", "0.0.0.0:5000", "main:app"]
 CMD ["uvicorn", "--host", "0.0.0.0", "--port", "8000",  "timestamps_api.main:app"]

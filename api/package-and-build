@@ -5,8 +5,8 @@
 #author          :ncortim
 #date            :2026-05-15
 #version         :0.1
-#usage           :bash build
-#                :./build
+#usage           :bash package-and-build
+#                :./package-and-build
 #dependecies     : 
 #==============================================================================
 
