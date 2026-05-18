@@ -14,15 +14,16 @@ minikube start --cpus 3 --memory 8GB --mount true --mount-string ./database/:/mi
 
 minikube addons enable ingress
 
+sudo sed -i '/timestamps.local/d' /etc/hosts
 echo "$(minikube ip) timestamps.local" | sudo tee -a /etc/hosts
 
 cd ./api
 
-./build
+./build-api
 
 cd ../job
 
-./build
+./build-job
 
 minikube image load timestamps-api:0.1.0
 
