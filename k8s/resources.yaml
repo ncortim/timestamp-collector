@@ -109,7 +109,7 @@ spec:
   #   path: /minikube-host/k8s/db/
   #   type: DirectoryOrCreate                
   local:
-    path: /minikube-host/k8s/db/
+    path: /minikube-host/database/
   nodeAffinity:
     required:
       nodeSelectorTerms:
