@@ -13,18 +13,12 @@
 # exit on error
 set -e
 
-# function to remove all directories and files when wheel file was 
-# created
-# function cleanup_and_exit
 function cleanup
 {
-    # remove all wheel-files from dockersetup directory
     rm -rf {./dockersetup/main.py,./dockersetup/dist,./dist}
 
-    # exit 0
 }
 
-# clean up local directory for possible existent dist and code files
 cleanup
 
 # exits if python3.14 is not installed or default version 
@@ -35,9 +29,7 @@ if ! hash python3.14; then
     exit 1
 fi
 
-# install with uv
 uv sync
-# create wheel file
 uv build
 
 IMAGE_TAG=$(uv version --short)
@@ -49,7 +41,6 @@ then
     rsync -a ./dist dockersetup/
     cd ./dockersetup
 
-    # build docker image
     docker image build --no-cache -t timestamps-api:${IMAGE_TAG} --build-arg WHL_FILENAME=${WHL_FILE} .
     echo -e "\n##############################################################"
     echo "docker image was built successfully"
@@ -63,5 +54,4 @@ else
 fi
 
 
-# clean up local directory
 cleanup

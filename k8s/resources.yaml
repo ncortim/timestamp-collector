@@ -39,7 +39,6 @@ metadata:
   name: local-dynamic-storage
   labels:
     suite: timestamp-collector
-# provisioner: k8s.io/minikube-hostpath
 provisioner: kubernetes.io/no-provisioner
 volumeBindingMode: WaitForFirstConsumer
 reclaimPolicy: Retain

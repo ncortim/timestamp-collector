@@ -9,15 +9,15 @@ Both components run as containers in a local Kubernetes cluster (Minikube) and s
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                   Minikube cluster                       │
+│                   Minikube cluster                      │
 │                                                         │
-│  ┌──────────────┐   PVC    ┌──────────────────────┐    │
-│  │ CronJob      │◄────────►│  PersistentVolume    │    │
-│  │ (every 1 min)│  SQLite  │  /minikube-host/     │    │
-│  └──────────────┘          │  database/           │    │
-│                            └──────────┬───────────┘    │
-│  ┌──────────────┐   PVC              │                 │
-│  │ Deployment   │◄───────────────────┘                 │
+│  ┌──────────────┐   PVC    ┌──────────────────────┐     │
+│  │ CronJob      │◄────────►│  PersistentVolume    │     │
+│  │ (every 1 min)│  SQLite  │  /minikube-host/     │     │
+│  └──────────────┘          │  database/           │     │
+│                            └──────────┬───────────┘     │
+│  ┌──────────────┐   PVC               │                 │
+│  │ Deployment   │◄────────────────────┘                 │
 │  │ (FastAPI)    │                                       │
 │  └──────┬───────┘                                       │
 │         │ ClusterIP                                     │
@@ -211,24 +211,22 @@ cronjob.batch/timestamp-writer   */1 * * * *   False     0        45s           
 For quick local testing of the API without Kubernetes:
 
 ```bash
-cd api
+cd api/dockersetup
 
 # Copy and edit the env file
-cp .env-example .env
+cp .env_example .env
 # Edit .env:
 #   DB_NAME=database.db
-#   DB_PATH=/path/to/your/database/directory/
+#   DB_PATH=/home/app-user/timestamps-api/
+#   VOL_PATH=/path/to/the/database/directory/
+#   API_PORT=8000
+#   IMAGE_TAG=0.1.0
 
 # Build the image first (if not done already)
 ./package-and-build
 
 # Start the service
-IMAGE_TAG=0.1.0 \
-API_PORT=8000 \
-DB_NAME=database.db \
-DB_PATH=/absolute/path/to/database/ \
-VOL_PATH=/absolute/path/to/database/ \
-docker compose -f dockersetup/docker-compose.yml up
+docker compose -f docker-compose.yml up
 ```
 
 The API will be available at `http://localhost:8000`.
@@ -328,7 +326,6 @@ SQLite's `ReadWriteOnce` constraint limits the API to a single pod and prevents 
 
 - Multiple API replicas behind a load balancer
 - The CronJob to connect to the same database independently
-- Standard connection pooling (e.g. via PgBouncer or SQLAlchemy pool settings)
 
 ### TLS / HTTPS
 
@@ -379,19 +376,15 @@ Add Kubernetes `NetworkPolicy` resources to restrict traffic so only the Ingress
 
 The current probes hit `/docs`, which is convenient but loads the full Swagger UI. Replace with a dedicated lightweight `/health` endpoint that returns `200 OK` quickly and, if needed, checks the database connection.
 
-### CronJob reliability
-
-For mission-critical data collection at higher frequency, consider replacing the Kubernetes CronJob with a persistent worker (e.g. Celery + Redis, or a simple `asyncio` loop inside the API itself) to avoid the cold-start overhead of spinning up a new Pod each minute.
-
 ---
 
 ## LLM-Based Tools Used
 
-**Claude (Anthropic)** was used during the development of this project. Specifically:
+**Claude (Anthropic)** and **ChatGPT** were used during the development of this project. Specifically:
 
 - **Boilerplate acceleration** — initial scaffolding for the FastAPI application structure (routers, dependency injection pattern with `Depends`, `SQLModel` integration) was drafted with Claude's assistance and then reviewed and adapted.
 - **Kubernetes manifest review** — the `resources.yaml` file was iteratively reviewed with Claude to catch configuration issues such as the `Multi-Attach` constraint with `ReadWriteOnce` PVCs and the implications of `replicas: 1` with SQLite, the correct `volumeBindingMode: WaitForFirstConsumer` for local storage, and seccomp / non-root security contexts.
 - **Shell script logic** — the `build-and-deploy` script's version comparison function (`version_gte` using `sort -V`) and pre-flight check pattern were suggested by Claude and then verified manually.
-- **Documentation** — this README was produced with Claude's assistance based on a full read of the source code, scripts, and Kubernetes manifests.
+- **Documentation** — this README was produced with Claude's assistance based on self written documentation and full read of code base.
 
-Claude was used as a high-bandwidth sounding board and draft generator; all output was reviewed, tested, and corrected by the developer before being committed.
+Output was reviewed, tested, and corrected by the developer before being committed.
