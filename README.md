@@ -214,7 +214,7 @@ For quick local testing of the API without Kubernetes:
 cd api/dockersetup
 
 # Copy and edit the env file
-cp .env_example .env
+cp .env-example .env
 # Edit .env:
 #   DB_NAME=database.db
 #   DB_PATH=/home/app-user/timestamps-api/
