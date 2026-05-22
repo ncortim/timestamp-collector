@@ -132,6 +132,7 @@ success "Images loaded."
 # -----------------------------------------------------------------------------
 log "Applying Kubernetes resources..."
 kubectl apply -f ./k8s/resources.yaml
+sleep 15
 success "Resources applied."
 
 # -----------------------------------------------------------------------------
