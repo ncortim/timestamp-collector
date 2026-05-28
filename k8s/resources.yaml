@@ -227,21 +227,21 @@ metadata:
     suite: timestamp-collector
 spec:
   schedule: "*/1 * * * *"
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
+  successfulJobsHistoryLimit: 3 #keeps the last three jobs
+  failedJobsHistoryLimit: 3 #keeps the last three failed jobs
   jobTemplate:
     spec:
-      activeDeadlineSeconds: 55  # just under the 60s schedule
-      backoffLimit: 2
-      ttlSecondsAfterFinished: 300
+      activeDeadlineSeconds: 55  # maximum allowed time to run just under the 60s schedule
+      backoffLimit: 2 # retry failde pods up to 2 times
+      ttlSecondsAfterFinished: 300 # delete completed jobs after 300 seconds
       template:
         spec:
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
-            seccompProfile:
-              type: RuntimeDefault
+            seccompProfile: # restrict syscalls from usersapce into kernel
+              type: RuntimeDefault #containers default seccomp profile
           restartPolicy: OnFailure
           containers:
             - name: timestamp-writer
@@ -268,8 +268,8 @@ spec:
                   cpu: 100m
                   memory: 128Mi
               securityContext:
-                readOnlyRootFilesystem: true
-                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true #container root fs readonly
+                allowPrivilegeEscalation: false #no extra privileges
                 capabilities:
                   drop: ["ALL"]
           volumes:
